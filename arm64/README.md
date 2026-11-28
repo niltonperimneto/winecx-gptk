@@ -1,5 +1,38 @@
 # arm64 runtime
 
+## Wine 11.23 on macOS 27
+
+Use `build-wine-11.23.sh` for the side-by-side WineCX candidate. The script
+checks the source revision. It builds a native ARM64 loader, wineserver and
+Unix libraries, including winevulkan, and targets ARM64EC/AArch64 and i386 PE
+modules. The normal Rosetta runtime has its own source pin.
+
+Check out the WineCX `native/wine-11.23` branch. With Homebrew bison, flex,
+vulkan-loader and vulkan-headers installed, set `LLVM_MINGW` to an ARM64EC-capable
+llvm-mingw toolchain. The Wine tree must be clean and the work directory new.
+
+```sh
+arm64/build-wine-11.23.sh /path/to/winecx /tmp/wine-1123-core core
+```
+
+For a runnable build, install the Wine development dependencies including
+FreeType and GnuTLS. Set `WINE_APP_PROFILE` to an Apple-issued profile granting
+`com.apple.developer.cross-architecture-support`, `WINE_APP_IDENTITY` to its
+matching signing identity SHA-1, and `FEX_BUNDLE` to the output of
+`build-fex-arm64.sh`. Set `KOSMICKRISP_BUNDLE` to the native driver bundle
+when testing Vulkan. The command stages Wine under the work directory and
+tests x64 and x86 guests in its own prefix.
+
+```sh
+arm64/build-wine-11.23.sh /path/to/winecx /tmp/wine-1123-runtime runtime
+```
+
+The native loader requires macOS 27. An ad-hoc build can compile the core,
+but macOS rejects its restricted entitlement at launch. Graphics and game
+validation require a successful signed guest smoke run.
+
+## Earlier arm64 runtime recipe
+
 local recipe for `whisky-arm64-<ver>`: wine arm64 (arm64ec + aarch64, native
 unix half), our FEX, DXMT arm64ec, wine-mono, on CrossOver's entitled
 `wine.app` until we have our own `cross-architecture-support` entitlement.

@@ -72,6 +72,30 @@ class InstallFexTests(unittest.TestCase):
                               env=dict(os.environ, PATH=str(self.tools) + os.pathsep + os.environ["PATH"], **values),
                               capture_output=True, text=True)
 
+    def test_smoke_requires_guest_success_and_reaps_its_wineserver(self):
+        self.assertEqual(self.install().returncode, 0)
+        binary = self.wine / "bin"
+        binary.mkdir()
+        (self.wine / "lib/wine/aarch64-unix/ntdll.so").touch()
+        write_tool(binary, "wine", 'echo "native 0xaa64"; echo "x86 smoke passed"; exit "$GUEST_EXIT"')
+        write_tool(binary, "wineserver", 'echo "$WINEPREFIX $1" >> "$SERVER_LOG"')
+        mingw = self.root / "mingw"
+        (mingw / "bin").mkdir(parents=True)
+        for triple in ("x86_64", "i686"):
+            write_tool(mingw / "bin", triple + "-w64-mingw32-clang", "exit 0")
+        # This fixture exercises exit handling, independent of the host timeout utility.
+        write_tool(self.tools, "timeout", 'shift; exec "$@"')
+        for guest_exit in (0, 7):
+            with self.subTest(guest_exit=guest_exit):
+                work = self.root / f"smoke-{guest_exit}"
+                log = self.root / f"server-{guest_exit}"
+                env = dict(os.environ, PATH=str(self.tools) + os.pathsep + os.environ["PATH"],
+                           LLVM_MINGW=str(mingw), SERVER_LOG=str(log), GUEST_EXIT=str(guest_exit))
+                result = subprocess.run(["bash", str(ROOT / "arm64/smoke-fex.sh"), str(self.wine), str(work)],
+                                        capture_output=True, text=True, env=env)
+                self.assertEqual(result.returncode, int(guest_exit != 0), result.stdout + result.stderr)
+                self.assertEqual(log.read_text().splitlines(), [f"{work.resolve()}/prefix {arg}" for arg in ("-k", "-w")])
+
     def assertNothingInstalled(self):
         self.assertFalse((self.wine / "lib/fex").exists())
         for name in PE_FILES + SO_FILES:

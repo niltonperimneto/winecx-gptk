@@ -34,12 +34,19 @@ fi
 
 export WINEPREFIX="$work/prefix" WINEDEBUG=err+all
 rm -rf "$WINEPREFIX"
+cleanup() {
+    timeout 15 "$wine/bin/wineserver" -k 2>/dev/null || true
+    timeout 15 "$wine/bin/wineserver" -w 2>/dev/null || true
+}
+trap cleanup EXIT
 status=0
 for arch in x86_64 i686; do
     echo "== $arch"
-    timeout 300 "$wine/bin/wine" "$work/$arch-smoke.exe" > "$work/$arch.log" 2>&1 || true
+    guest_exit=0
+    timeout 300 "$wine/bin/wine" "$work/$arch-smoke.exe" > "$work/$arch.log" 2>&1 || guest_exit=$?
+    echo "== $arch guest exit $guest_exit"
     cat "$work/$arch.log"
-    if grep -q '^x86 smoke passed' "$work/$arch.log" && grep -q 'native 0xaa64' "$work/$arch.log"; then
+    if [ "$guest_exit" -eq 0 ] && grep -q '^x86 smoke passed' "$work/$arch.log" && grep -q 'native 0xaa64' "$work/$arch.log"; then
         echo "== $arch: passed under FEX"
     else
         status=1
@@ -50,5 +57,4 @@ for arch in x86_64 i686; do
         fi
     fi
 done
-"$wine/bin/wineserver" -k 2>/dev/null || true
 exit "$status"
