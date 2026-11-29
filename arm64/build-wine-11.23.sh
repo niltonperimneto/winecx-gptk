@@ -54,8 +54,9 @@ bash "$script_dir/make-wine-app.sh" "$unix/wine.app/Contents/MacOS/wine" "$work/
     "$WINE_APP_PROFILE" "$WINE_APP_IDENTITY"
 mv "$unix/wine.app" "$work/unsigned-build.app"
 mv "$work/wine.app" "$unix/wine.app"
-for name in wine wine64 wineloader; do
-    ln -sf ../lib/wine/aarch64-unix/wine.app/Contents/MacOS/wine "$wine/bin/$name"
+# bin/wine loads ntdll to select and launch the entitled loader in 4K page mode.
+for name in wine64 wineloader; do
+    ln -sf wine "$wine/bin/$name"
 done
 bash "$script_dir/install-fex.sh" "$wine" "$FEX_BUNDLE"
 if [[ -n ${KOSMICKRISP_BUNDLE:-} ]]; then

@@ -39,6 +39,11 @@ cleanup() {
     timeout 15 "$wine/bin/wineserver" -w 2>/dev/null || true
 }
 trap cleanup EXIT
+if ! timeout 300 "$wine/bin/wine" wineboot.exe --init > "$work/wineboot.log" 2>&1; then
+    cat "$work/wineboot.log" >&2
+    echo "Wine prefix initialization failed" >&2
+    exit 1
+fi
 status=0
 for arch in x86_64 i686; do
     echo "== $arch"
