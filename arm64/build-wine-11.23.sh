@@ -6,7 +6,7 @@ src=$(cd "${1:?$usage}" && pwd -P)
 work=${2:?$usage}
 mode=${3:-core}
 script_dir=$(cd "$(dirname "$0")" && pwd -P)
-wine_commit=3271190b960d5f9de18c829c638f535e5a0425e6
+wine_commit=5ae188742d84f628ce070f805368cdbbee7dbeb2
 
 case "$mode" in core|runtime) ;; *) echo "$usage" >&2; exit 2 ;; esac
 [[ $(git -C "$src" rev-parse HEAD) == "$wine_commit" && -z $(git -C "$src" status --porcelain) ]] || {
@@ -40,7 +40,7 @@ if [[ $mode == core ]]; then
     make -j"${JOBS:-8}" loader/all server/wineserver dlls/ntdll/ntdll.so dlls/win32u/win32u.so \
         dlls/winemac.drv/winemac.so dlls/mountmgr.sys/mountmgr.so dlls/winevulkan/winevulkan.so \
         dlls/mountmgr.sys/{aarch64,i386}-windows/mountmgr.sys dlls/ntdll/aarch64-windows/ntdll.dll \
-        dlls/kernelbase/aarch64-windows/kernelbase.dll
+        dlls/kernelbase/aarch64-windows/kernelbase.dll dlls/wined3d/{aarch64,arm64ec,i386}-windows/adapter_vk.o
     ./server/wineserver --version
     exit 0
 fi
